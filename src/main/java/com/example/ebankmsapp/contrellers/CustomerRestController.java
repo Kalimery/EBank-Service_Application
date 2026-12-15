@@ -12,22 +12,33 @@ import java.util.List;
 @RequestMapping("/customers")
 public class CustomerRestController {
 
-    private CustomerService customerService;
+    private final CustomerService customerService;
 
     public CustomerRestController(CustomerService customerService) {
         this.customerService = customerService;
     }
 
+    // Get all customers
+    @GetMapping
     public List<Customer> getAllCustomers() {
         return customerService.getAllCustomers();
     }
 
-    public Customer findCustomerById(Long id) {
+    // Get customer by ID
+    @GetMapping("/{id}")
+    public Customer findCustomerById(@PathVariable Long id) {
         return customerService.findCustomerById(id);
     }
 
-    public Customer saveCustomer(Customer customer) {
+    // Save a new customer
+    @PostMapping
+    public Customer saveCustomer(@RequestBody Customer customer) {
         return customerService.saveCustomer(customer);
     }
 
+    // Delete customer
+    @DeleteMapping("/{id}")
+    public void deleteCustomer(@PathVariable Long id) {
+        customerService.deleteCustomer(id);
+    }
 }

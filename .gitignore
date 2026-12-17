@@ -38,3 +38,8 @@ data/
 .env
 .env.*
 !.env.example
+
+# Angular
+node_modules/
+angular-front/dist/
+angular-front/.angular/

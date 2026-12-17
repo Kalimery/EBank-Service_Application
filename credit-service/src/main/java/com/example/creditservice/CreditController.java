@@ -33,11 +33,16 @@ public class CreditController {
     @PostMapping
     @PreAuthorize("hasRole('CLIENT')")
     public CreditRequest create(@RequestBody NewCredit body, @AuthenticationPrincipal Jwt jwt) {
+        return submit(jwt.getSubject(), body);
+    }
+
+    // Shared by the Angular API and the MCP tool: same validation for both channels
+    CreditRequest submit(String clientId, NewCredit body) {
         if (body.amount() == null || body.amount().signum() <= 0 || body.months() <= 0)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid amount or duration");
         var credit = new CreditRequest();
         credit.setReference("CR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-        credit.setClientId(jwt.getSubject());
+        credit.setClientId(clientId);
         credit.setAmount(body.amount());
         credit.setMonths(body.months());
         credit.setStatus("PENDING");

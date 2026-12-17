@@ -1,0 +1,39 @@
+flowchart LR
+  subgraph Clients
+    NG[Angular app]
+    TG[Telegram user]
+  end
+  KC[(Keycloak<br/>OIDC + roles)]
+  GW[API Gateway :9999]
+  subgraph Services
+    CS[customer-service :8056]
+    ES[ebank-service :8057]
+    CR[credit-service :8068<br/>credit DB + MCP tools]
+    NS[notification-service :8069<br/>notification DB]
+  end
+  BOT[telegram-bot-service :8070<br/>Telegram bot + AI agent]
+  K{{Kafka<br/>topic credit-events}}
+  LLM[LLM]
+  DISC[Discovery :8761]
+  CFG[Config :8888]
+
+  NG -- "1 login (code + PKCE)" --> KC
+  NG -- "2 Bearer token" --> GW
+  GW --> CR
+  GW --> NS
+  GW --> CS
+  GW --> ES
+  TG <--> BOT
+  BOT <--> LLM
+  BOT -- "MCP: linkTelegram, submitCredit, myCreditRequests (BOT token)" --> CR
+  BOT -- "MCP read tools" --> CS
+  BOT -- "MCP read tools" --> ES
+  BOT -- "client credentials" --> KC
+  CR -- "validate JWT" --> KC
+  NS -- "validate JWT" --> KC
+  CR -- "CREATED / ACCEPTED / REJECTED<br/>key = reference, after DB commit" --> K
+  K -- "decision events, unique eventId" --> NS
+  ES -- "OpenFeign + circuit breaker" --> CS
+  GW -.-> DISC
+  Services -.-> DISC
+  Services -.-> CFG

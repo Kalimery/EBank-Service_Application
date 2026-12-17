@@ -66,3 +66,45 @@ telegram-bot-service for the Assistant page). Log in with client1 / client2 / ad
 - everyone: accounts list (customer shown as "Not available" if customer-service is down) and the AI assistant
 
 The gateway allows CORS for http://localhost:4200 (config-service, gateway-service.properties).
+
+## Architecture
+![Architecture](docs/architecture.png)
+
+Source: `docs/architecture.mmd` (Mermaid). Two deposit paths reach the same `credit-service`:
+Angular (OIDC login with Keycloak, Bearer token through the gateway) and Telegram (bot, MCP tool call
+authenticated as the `ebank-bot` service account). Both go through the same `submit` validation and are
+attached to the verified client id (`sub` claim). Kafka carries `CREATED`, `ACCEPTED` and `REJECTED` events.
+
+## Security
+- Angular signs in with the OpenID Connect authorization code flow with PKCE (client `ebank-angular`, no password handled by Angular).
+- APIs are OAuth 2.0 resource servers (Spring Security). Roles come from the Keycloak realm roles.
+- CLIENT: create a request, read only its own requests (`GET /credits/{reference}` returns 403 for another client), notifications.
+- ADVISOR: list all requests, decide, statistics.
+- BOT (service account): only the `/mcp` endpoint of credit-service.
+
+## Kafka
+- Broker: `apache/kafka:4.1.1` from `docker-compose.yml`, `localhost:9092`, single node.
+- Topic `credit-events` (auto-created). Message key = credit reference, value = JSON `{eventId, type, reference, clientId}`.
+- credit-service publishes after the database save. notification-service consumes with group `notifications`,
+  `auto-offset-reset=earliest` and stores one notification per `eventId` (the id is the primary key), so a replayed event creates no duplicate.
+
+## Demo accounts (local only, password `1234`)
+| User | Role |
+|---|---|
+| client1, client2 | CLIENT |
+| advisor | ADVISOR |
+
+## Scenarios to test
+1. As client1 in Angular: My credits, enter amount and months, Review, Confirm. The reference is shown and the request appears in the list.
+2. As client1: get a link code in Angular, send `/link CODE` to the bot, then `/credit`, amount, months, `YES`. The reference comes back; the request appears in Angular too.
+3. As advisor: Credit requests shows both requests. Accept or reject the Telegram one with a reason. The counters and average decision time update (use the date filter).
+4. As client1: the status changes and a notification appears. `/status` in Telegram shows it as well (extension: request tracking through Telegram).
+5. Forbidden calls: client2 requesting `GET /credits/{reference}` of client1 gets 403; a client calling `/credits/stats` or `PUT /credits/{reference}/decision` gets 403.
+6. Interrupted deposit: send `/credit`, an amount, then `/cancel` (or stop). Nothing is saved: `GET /credits/mine` is unchanged.
+7. Notifications: stop notification-service, decide a request, restart it. The notification appears. Re-send the same event to `credit-events` with the same `eventId`: still one notification.
+
+## Screenshots
+Add the captures of the scenarios above in `docs/screenshots/` and link them here.
+
+## Extension chosen
+Request tracking through Telegram: MCP tool `myCreditRequests` (also exposed as `/status`) returns the status of the linked client's own requests only.

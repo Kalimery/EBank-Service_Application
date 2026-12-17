@@ -15,11 +15,19 @@ interface Notification { eventId: string; message: string; }
   imports: [FormsModule, DatePipe, DecimalPipe],
   template: `
     <h4>Request a credit</h4>
-    <form class="row g-2 mb-3" (ngSubmit)="submit()">
-      <div class="col-auto"><input class="form-control" type="number" min="1" name="a" placeholder="Amount" [(ngModel)]="amount" required></div>
-      <div class="col-auto"><input class="form-control" type="number" min="1" name="m" placeholder="Months" [(ngModel)]="months" required></div>
-      <div class="col-auto"><button class="btn btn-primary">Send request</button></div>
-    </form>
+    @if (!confirming()) {
+      <form class="row g-2 mb-3" (ngSubmit)="confirming.set(true)">
+        <div class="col-auto"><input class="form-control" type="number" min="1" name="a" placeholder="Amount" [(ngModel)]="amount" required></div>
+        <div class="col-auto"><input class="form-control" type="number" min="1" name="m" placeholder="Months" [(ngModel)]="months" required></div>
+        <div class="col-auto"><button class="btn btn-primary">Review</button></div>
+      </form>
+    } @else {
+      <div class="alert alert-warning d-flex align-items-center gap-3">
+        <span>Credit of <b>{{ amount | number }}</b> over <b>{{ months }}</b> months. Confirm the request?</span>
+        <button class="btn btn-success btn-sm" (click)="submit()">Confirm</button>
+        <button class="btn btn-outline-secondary btn-sm" (click)="confirming.set(false)">Cancel</button>
+      </div>
+    }
     @if (message()) { <div class="alert alert-info">{{ message() }}</div> }
 
     <h5 class="mt-4">My requests</h5>
@@ -53,6 +61,7 @@ export class ClientCredits {
   credits = signal<Credit[]>([]);
   notifications = signal<Notification[]>([]);
   message = signal('');
+  confirming = signal(false);
   code = signal('');
 
   constructor() { this.refresh(); }
@@ -63,6 +72,7 @@ export class ClientCredits {
   }
 
   submit() {
+    this.confirming.set(false);
     this.http.post<Credit>(`${API}/CREDIT-SERVICE/credits`, { amount: this.amount, months: this.months }).subscribe({
       next: c => { this.message.set(`Request saved. Reference: ${c.reference}`); this.amount = this.months = null; this.refresh(); },
       error: () => this.message.set('The request was refused. Check the amount and duration.')

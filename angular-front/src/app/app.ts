@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './auth';
 
 @Component({
@@ -9,10 +9,8 @@ import { Auth } from './auth';
 })
 export class App {
   auth = inject(Auth);
-  private router = inject(Router);
 
   logout() {
     this.auth.logout();
-    this.router.navigate(['/login']);
   }
 }

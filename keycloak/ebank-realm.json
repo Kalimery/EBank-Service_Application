@@ -8,6 +8,9 @@
       },
       {
         "name": "ADVISOR"
+      },
+      {
+        "name": "BOT"
       }
     ]
   },
@@ -22,6 +25,13 @@
       "webOrigins": [
         "http://localhost:4200"
       ]
+    },
+    {
+      "clientId": "ebank-bot",
+      "publicClient": false,
+      "secret": "local-demo-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false
     }
   ],
   "users": [
@@ -77,6 +87,14 @@
       ],
       "realmRoles": [
         "ADVISOR"
+      ]
+    },
+    {
+      "username": "service-account-ebank-bot",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-bot",
+      "realmRoles": [
+        "BOT"
       ]
     }
   ]
